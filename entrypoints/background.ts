@@ -408,6 +408,24 @@ export default defineBackground(() => {
     } else if (message.type === "google-signout") {
       void handleGoogleSignout().then(sendResponse);
       return true;
+    } else if (message.type === "record-paid-license") {
+      void (async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          sendResponse({ success: false, error: "Sign in to attach this license to your account." });
+          return;
+        }
+        const { error } = await supabase.functions.invoke("record-license", {
+          body: { licenseKey: message.licenseKey },
+        });
+        sendResponse(error
+          ? { success: false, error: error.message }
+          : { success: true });
+      })().catch((error) => sendResponse({
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      return true;
     }
   });
 

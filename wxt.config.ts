@@ -17,7 +17,8 @@ export default defineConfig({
     },
     permissions: ["identity", "storage", "tabs", "tabGroups"],
     host_permissions: [
-      "https://api-cors-anywhere.lemonsqueezy.com/*",
+      "https://api.polar.sh/*",
+      "https://api.lemonsqueezy.com/*",
       "https://ehuthmhjbeasojutvkef.supabase.co/*",
     ],
     content_security_policy: {
@@ -32,7 +33,9 @@ export default defineConfig({
     }),
     browser_specific_settings: {
       gecko: {
-        ...(env.browser === "firefox" ? { id: "myspaces@myspaces.app" } : {}),
+        ...(env.browser === "firefox"
+          ? { id: "{2455dcc4-6fb2-4fab-8363-1869a63c3d74}" }
+          : {}),
         data_collection_permissions: {
           required: ["browsingActivity"],
         },

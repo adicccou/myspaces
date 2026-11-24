@@ -42,6 +42,8 @@ export interface AppStore {
   setLicenseKey: (key: string) => void;
   isLicenseValid: boolean;
   setIsLicenseValid: (isValid: boolean) => void;
+  licenseRecordMessage: string | null;
+  setLicenseRecordMessage: (message: string | null) => void;
   spaces: Record<string, Space>;
   spaceOrder: string[];
   reorderSpaces: (activeId: string, overId: string) => void;
@@ -85,6 +87,8 @@ export const useAppStore = create<AppStore>()(
       setLicenseKey: (key) => set({ licenseKey: key }),
       isLicenseValid: false,
       setIsLicenseValid: (isValid) => set({ isLicenseValid: isValid }),
+      licenseRecordMessage: null,
+      setLicenseRecordMessage: (message) => set({ licenseRecordMessage: message }),
       spaces: {},
       spaceOrder: [],
       reorderSpaces: (activeId, overId) =>

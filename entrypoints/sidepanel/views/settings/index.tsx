@@ -178,12 +178,18 @@ function License() {
     setView,
     setIsLicenseValid,
     isLicenseValid,
+    setLicenseRecordMessage,
   } = useAppStore();
 
   const checkLicense = async () => {
+    setLicenseRecordMessage(null);
     const activated = await checkLicenseKey(licenseKey);
     if (activated) {
       setIsLicenseValid(true);
+      const saved = await browser.runtime.sendMessage({ type: "record-paid-license", licenseKey });
+      if (!saved?.success) {
+        setLicenseRecordMessage(saved?.error || "License is active on this device. Sign in to back it up to your account.");
+      }
       setView("license-activated");
     } else {
       setView("license-error");
@@ -243,11 +249,11 @@ function License() {
         </div>
         <a
           className="bg-[#FF9A61] text-white p-2 rounded-lg"
-          href="https://adiccou.lemonsqueezy.com/buy/f0aee325-95a7-462a-8315-c097e86b358a"
+          href="https://buy.polar.sh/polar_cl_bCbeEUAZQ5jnvI69VyeA2w9yhH5QStfmfYUO13rvMPb"
           target="_blank"
           rel="noreferrer"
         >
-          Buy license now
+          Buy lifetime license
         </a>
       </div>
 
@@ -255,7 +261,7 @@ function License() {
         <p className="font-semibold">Enter license key</p>
         <div className="flex space-x-2">
           <Input
-            placeholder="license key"
+            placeholder="Polar key or existing purchase key"
             className="flex-1 bg-white"
             value={licenseKey}
             onChange={(e) => setLicenseKey(e.target.value)}

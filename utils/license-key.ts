@@ -1,39 +1,71 @@
+const POLAR_ORGANIZATION_ID = "6fe96b95-73e6-4233-918f-224f00406464";
+const MYSPACES_LICENSE_BENEFIT_ID = "2addf068-928f-4c56-b7ed-83372e7df5a1";
+
+type PolarLicenseKey = {
+  benefit_id?: string;
+  expires_at?: string | null;
+  status?: string;
+};
+
+async function checkPolarLicenseKey(licenseKey: string): Promise<boolean | null> {
+  const response = await fetch("https://api.polar.sh/v1/customer-portal/license-keys/validate", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      key: licenseKey,
+      organization_id: POLAR_ORGANIZATION_ID,
+      benefit_id: MYSPACES_LICENSE_BENEFIT_ID,
+    }),
+  });
+
+  if (!response.ok) return response.status === 404 || response.status === 422 ? null : false;
+
+  const license = (await response.json()) as PolarLicenseKey;
+  const isUnexpired = !license.expires_at || Date.parse(license.expires_at) > Date.now();
+  return license.status === "granted" &&
+    license.benefit_id === MYSPACES_LICENSE_BENEFIT_ID &&
+    isUnexpired;
+}
+
+async function checkExistingLemonSqueezyLicenseKey(licenseKey: string): Promise<boolean> {
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+  const activatedResponse = await fetch("https://api.lemonsqueezy.com/v1/licenses/activate", {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ license_key: licenseKey, instance_name: "MySpaces" }),
+  });
+  const activatedData = await activatedResponse.json();
+  if (activatedData.activated) return true;
+
+  const validatedResponse = await fetch("https://api.lemonsqueezy.com/v1/licenses/validate", {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({ license_key: licenseKey }),
+  });
+  const validatedData = await validatedResponse.json();
+  return validatedData.license_key?.status === "active";
+}
+
 export async function checkLicenseKey(licenseKey: string): Promise<boolean> {
-  const activatedRes = await fetch(
-    "https://api-cors-anywhere.lemonsqueezy.com/v1/licenses/activate",
-    {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${import.meta.env.WXT_LEMONSQUEEZY_API_KEY}`,
-      },
-      body: JSON.stringify({
-        license_key: licenseKey,
-        instance_name: "Test",
-      }),
-    }
-  );
+  const normalizedKey = licenseKey.trim();
+  if (!normalizedKey) return false;
 
-  const activatedResData = await activatedRes.json();
-  const activated = activatedResData.activated;
-  if (activated) return true;
+  try {
+    const polarResult = await checkPolarLicenseKey(normalizedKey);
+    if (polarResult !== null) return polarResult;
+  } catch {
+    // Try existing Lemon Squeezy keys as a compatibility path for prior buyers.
+  }
 
-  const validateRes = await fetch(
-    "https://api-cors-anywhere.lemonsqueezy.com/v1/licenses/validate",
-    {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${import.meta.env.WXT_LEMONSQUEEZY_API_KEY}`,
-      },
-      body: JSON.stringify({
-        license_key: licenseKey,
-      }),
-    }
-  );
-
-  const validateResData = await validateRes.json();
-  return !!(validateResData.license_key?.status === "active");
+  try {
+    return await checkExistingLemonSqueezyLicenseKey(normalizedKey);
+  } catch {
+    return false;
+  }
 }
