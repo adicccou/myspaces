@@ -426,6 +426,27 @@ export default defineBackground(() => {
         error: error instanceof Error ? error.message : String(error),
       }));
       return true;
+    } else if (message.type === "activate-paid-license") {
+      void (async () => {
+        const storageKey = "myspaces-license-installation-id";
+        const stored = await browser.storage.local.get(storageKey);
+        let installationId = stored[storageKey];
+        if (typeof installationId !== "string" || !/^[0-9a-f-]{36}$/i.test(installationId)) {
+          installationId = globalThis.crypto.randomUUID();
+          await browser.storage.local.set({ [storageKey]: installationId });
+        }
+        const { data, error } = await supabase.functions.invoke("activate-license", {
+          body: { licenseKey: message.licenseKey, installationId },
+        });
+        sendResponse(error
+          ? { success: false, valid: false, error: error.message }
+          : { success: true, valid: data?.valid === true, source: data?.source, reason: data?.reason });
+      })().catch((error) => sendResponse({
+        success: false,
+        valid: false,
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      return true;
     }
   });
 

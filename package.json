@@ -8,10 +8,13 @@
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
+    "build:polar-sandbox": "MYSPACES_POLAR_ENV=sandbox wxt build",
+    "zip:polar-sandbox": "MYSPACES_POLAR_ENV=sandbox wxt zip",
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
+    "test:licenses": "node --test tests/license-system.test.mjs",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

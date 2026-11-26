@@ -92,13 +92,14 @@ Deno.serve(async (request) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     const keyHash = await sha256Hex(licenseKey);
     const { data: existing } = await admin.from("paid_license_keys")
-      .select("user_id")
+      .select("*")
       .eq("key_sha256", keyHash)
       .maybeSingle();
     if (existing?.user_id && existing.user_id !== user.id) {
       return json({ error: "This license is already attached to another account" }, 409);
     }
     const { error } = await admin.from("paid_license_keys").upsert({
+      ...(existing ?? {}),
       provider: verified.provider,
       provider_license_id: verified.licenseId,
       provider_customer_id: verified.customerId,
@@ -109,6 +110,7 @@ Deno.serve(async (request) => {
       key_sha256: keyHash,
       key_ciphertext: await encryptLicenseKey(licenseKey),
       status: "active",
+      verification_source: "provider",
       expires_at: verified.expiresAt,
       last_verified_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),

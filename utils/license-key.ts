@@ -1,5 +1,9 @@
-const POLAR_ORGANIZATION_ID = "6fe96b95-73e6-4233-918f-224f00406464";
-const MYSPACES_LICENSE_BENEFIT_ID = "2addf068-928f-4c56-b7ed-83372e7df5a1";
+declare const __MYSPACES_POLAR_API_BASE_URL__: string;
+declare const __MYSPACES_POLAR_ORGANIZATION_ID__: string;
+declare const __MYSPACES_POLAR_BENEFIT_ID__: string;
+
+const POLAR_ORGANIZATION_ID = __MYSPACES_POLAR_ORGANIZATION_ID__;
+const MYSPACES_LICENSE_BENEFIT_ID = __MYSPACES_POLAR_BENEFIT_ID__;
 
 type PolarLicenseKey = {
   benefit_id?: string;
@@ -8,7 +12,7 @@ type PolarLicenseKey = {
 };
 
 async function checkPolarLicenseKey(licenseKey: string): Promise<boolean | null> {
-  const response = await fetch("https://api.polar.sh/v1/customer-portal/license-keys/validate", {
+  const response = await fetch(`${__MYSPACES_POLAR_API_BASE_URL__}/v1/customer-portal/license-keys/validate`, {
     method: "POST",
     headers: {
       Accept: "application/json",

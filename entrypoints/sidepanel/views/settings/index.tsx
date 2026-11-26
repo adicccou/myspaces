@@ -7,6 +7,9 @@ import checkMarkLogo from "@/assets/check-mark.svg";
 import { getUserAvatarUrl } from "../../user-avatar";
 import { useEffect, useState } from "react";
 
+declare const __MYSPACES_POLAR_SANDBOX__: boolean;
+declare const __MYSPACES_POLAR_CHECKOUT_URL__: string;
+
 export function Settings() {
   const setView = useAppStore((state) => state.setView);
   const [toolbarPresentation, setToolbarPresentation] = useState<"side-panel" | "dropdown">("side-panel");
@@ -183,13 +186,21 @@ function License() {
 
   const checkLicense = async () => {
     setLicenseRecordMessage(null);
-    const activated = await checkLicenseKey(licenseKey);
+    let activated = false;
+    let activatedFromBackup = false;
+    if (__MYSPACES_POLAR_SANDBOX__) {
+      activated = await checkLicenseKey(licenseKey);
+    } else {
+      const result = await browser.runtime.sendMessage({ type: "activate-paid-license", licenseKey });
+      activated = result?.success === true && result?.valid === true;
+      activatedFromBackup = activated && result?.source === "database";
+      if (activatedFromBackup) {
+        setLicenseRecordMessage("Your license was activated from the encrypted MySpaces registry while the license provider was unavailable.");
+      }
+      if (!result?.success && result?.error) setLicenseRecordMessage(result.error);
+    }
     if (activated) {
       setIsLicenseValid(true);
-      const saved = await browser.runtime.sendMessage({ type: "record-paid-license", licenseKey });
-      if (!saved?.success) {
-        setLicenseRecordMessage(saved?.error || "License is active on this device. Sign in to back it up to your account.");
-      }
       setView("license-activated");
     } else {
       setView("license-error");
@@ -239,6 +250,11 @@ function License() {
 
   return (
     <div className="text-base w-full min-w-0 max-w-full bg-gray-100 p-4 rounded-lg flex flex-col space-y-4">
+      {__MYSPACES_POLAR_SANDBOX__ ? (
+        <p role="status" className="rounded bg-amber-100 p-2 text-sm font-semibold text-amber-900">
+          Polar Sandbox test build — test purchases only; no real payments are processed.
+        </p>
+      ) : null}
       <div className="flex space-x-2 items-start">
         <img src={mySpacesLogo} alt="MySpaces Logo" className="w-6 h-6 mr-4" />
         <div className="flex-1 flex flex-col text-sm">
@@ -249,7 +265,7 @@ function License() {
         </div>
         <a
           className="bg-[#FF9A61] text-white p-2 rounded-lg"
-          href="https://buy.polar.sh/polar_cl_bCbeEUAZQ5jnvI69VyeA2w9yhH5QStfmfYUO13rvMPb"
+          href={__MYSPACES_POLAR_CHECKOUT_URL__}
           target="_blank"
           rel="noreferrer"
         >

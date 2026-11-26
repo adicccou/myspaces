@@ -1,2 +1,14 @@
 [functions.polar-webhook]
 verify_jwt = false
+
+[functions.purchase-license]
+verify_jwt = false
+
+[functions.validate-license]
+verify_jwt = false
+
+[functions.activate-license]
+verify_jwt = false
+
+[functions.reconcile-license-sync]
+verify_jwt = false
